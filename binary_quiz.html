@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quick Check — Binary File Handling</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Outfit', sans-serif;
+    background: #724b9e;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 32px;
+  }
+
+  .card {
+    background: #ffffff;
+    border-radius: 20px;
+    width: 100%;
+    max-width: 860px;
+    padding: 48px 56px;
+    box-shadow: 0 24px 64px rgba(0,0,0,0.25);
+  }
+
+  .label {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    color: #724b9e;
+    margin-bottom: 10px;
+  }
+
+  .question-counter {
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    color: #b0b0b0;
+    margin-bottom: 18px;
+  }
+
+  .question-text {
+    font-size: 26px;
+    font-weight: 700;
+    color: #1a1a2e;
+    line-height: 1.35;
+    margin-bottom: 32px;
+    min-height: 72px;
+  }
+
+  .options {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-bottom: 36px;
+  }
+
+  .option {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 16px 20px;
+    border: 2px solid #e8e8f0;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: all 0.18s ease;
+    background: #fafafa;
+  }
+
+  .option:hover {
+    border-color: #724b9e;
+    background: #f5f0fc;
+  }
+
+  .option.selected {
+    border-color: #724b9e;
+    background: #f0e9fa;
+  }
+
+  .option.correct {
+    border-color: #3aaa6e;
+    background: #edfaf4;
+  }
+
+  .option.incorrect {
+    border-color: #e05252;
+    background: #fdf0f0;
+  }
+
+  .option-letter {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    background: #ede8f7;
+    color: #724b9e;
+    font-size: 14px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: all 0.18s ease;
+  }
+
+  .option.selected .option-letter {
+    background: #724b9e;
+    color: #fff;
+  }
+
+  .option.correct .option-letter {
+    background: #3aaa6e;
+    color: #fff;
+  }
+
+  .option.incorrect .option-letter {
+    background: #e05252;
+    color: #fff;
+  }
+
+  .option-text {
+    font-size: 17px;
+    font-weight: 500;
+    color: #232323;
+    font-family: 'Outfit', monospace;
+  }
+
+  .option.correct .option-text,
+  .option.incorrect .option-text {
+    font-weight: 600;
+  }
+
+  .feedback {
+    font-size: 15px;
+    font-weight: 600;
+    padding: 14px 18px;
+    border-radius: 10px;
+    margin-bottom: 28px;
+    display: none;
+  }
+
+  .feedback.show { display: block; }
+  .feedback.correct { background: #edfaf4; color: #276b49; border-left: 4px solid #3aaa6e; }
+  .feedback.incorrect { background: #fdf0f0; color: #9b2c2c; border-left: 4px solid #e05252; }
+
+  .nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .progress-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #ddd;
+    transition: background 0.2s;
+  }
+
+  .dot.active { background: #724b9e; }
+  .dot.done { background: #3aaa6e; }
+  .dot.wrong { background: #e05252; }
+
+  .btn {
+    padding: 14px 32px;
+    border-radius: 10px;
+    border: none;
+    font-family: 'Outfit', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.18s ease;
+  }
+
+  .btn-primary {
+    background: #724b9e;
+    color: #fff;
+  }
+
+  .btn-primary:hover { background: #5c3a82; }
+  .btn-primary:disabled { background: #ccc; cursor: not-allowed; }
+
+  .btn-ghost {
+    background: transparent;
+    color: #724b9e;
+    border: 2px solid #724b9e;
+  }
+
+  .btn-ghost:hover { background: #f5f0fc; }
+
+  .score-screen {
+    display: none;
+    text-align: center;
+    padding: 16px 0;
+  }
+
+  .score-circle {
+    width: 130px;
+    height: 130px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #724b9e, #9b6dd6);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 28px;
+    box-shadow: 0 8px 32px rgba(114,75,158,0.35);
+  }
+
+  .score-number {
+    font-size: 42px;
+    font-weight: 800;
+    color: #fff;
+    line-height: 1;
+  }
+
+  .score-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: rgba(255,255,255,0.8);
+    letter-spacing: 1px;
+  }
+
+  .score-title {
+    font-size: 28px;
+    font-weight: 800;
+    color: #1a1a2e;
+    margin-bottom: 10px;
+  }
+
+  .score-subtitle {
+    font-size: 16px;
+    color: #666;
+    margin-bottom: 36px;
+  }
+
+  .score-breakdown {
+    display: flex;
+    justify-content: center;
+    gap: 32px;
+    margin-bottom: 36px;
+  }
+
+  .breakdown-item {
+    text-align: center;
+  }
+
+  .breakdown-num {
+    font-size: 28px;
+    font-weight: 800;
+    color: #724b9e;
+  }
+
+  .breakdown-num.green { color: #3aaa6e; }
+  .breakdown-num.red { color: #e05252; }
+
+  .breakdown-label {
+    font-size: 13px;
+    color: #888;
+    font-weight: 500;
+    margin-top: 2px;
+  }
+
+  .quiz-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 32px;
+    padding-bottom: 20px;
+    border-bottom: 2px solid #f0e9fa;
+  }
+
+  .header-title {
+    font-size: 52px;
+    font-weight: 800;
+    color: #724b9e;
+    letter-spacing: -1px;
+    line-height: 1;
+  }
+
+  .header-sub {
+    font-size: 13px;
+    font-weight: 600;
+    color: #aaa;
+    margin-top: 4px;
+    letter-spacing: 0.5px;
+  }
+
+
+</style>
+</head>
+<body>
+
+<div class="card">
+  <div class="quiz-header">
+    <div>
+      <div class="header-title">Quick check</div>
+      <div class="header-sub">Binary file handling</div>
+    </div>
+  </div>
+
+  <div id="quiz-body">
+    <div class="label">Question</div>
+
+    <div class="question-counter" id="counter">1 of 5</div>
+    <div class="question-text" id="question-text"></div>
+    <div class="options" id="options"></div>
+    <div class="feedback" id="feedback"></div>
+    <div class="nav">
+      <div class="progress-wrap" id="dots"></div>
+      <button class="btn btn-primary" id="next-btn" disabled onclick="next()">Next</button>
+    </div>
+  </div>
+
+  <div class="score-screen" id="score-screen">
+    <div class="score-circle">
+      <div>
+        <div class="score-number" id="score-num">0</div>
+        <div class="score-label">/ 5</div>
+      </div>
+    </div>
+    <div class="score-title" id="score-title"></div>
+    <div class="score-subtitle" id="score-sub"></div>
+    <div class="score-breakdown">
+      <div class="breakdown-item">
+        <div class="breakdown-num green" id="correct-count">0</div>
+        <div class="breakdown-label">Correct</div>
+      </div>
+      <div class="breakdown-item">
+        <div class="breakdown-num red" id="wrong-count">0</div>
+        <div class="breakdown-label">Incorrect</div>
+      </div>
+      <div class="breakdown-item">
+        <div class="breakdown-num" id="pct">0%</div>
+        <div class="breakdown-label">Score</div>
+      </div>
+    </div>
+    <button class="btn btn-primary" onclick="restart()">Try again</button>
+  </div>
+</div>
+
+<script>
+const questions = [
+  {
+    q: "Which file mode is used to read data from a binary file?",
+    options: ["rb", "wb", "ab", "wb+"],
+    answer: 0,
+    explanation: "rb (read binary) opens the file for reading in binary mode."
+  },
+  {
+    q: "Which method is used to write a Python object to a binary file?",
+    options: ["pickle.load()", "pickle.dump()", "file.write()", "file.read()"],
+    answer: 1,
+    explanation: "pickle.dump() serialises a Python object and writes it to the binary file."
+  },
+  {
+    q: "A program needs to add a new record to an existing binary file without removing current data. Which file mode should be used?",
+    options: ["rb", "wb", "ab", "rb+"],
+    answer: 2,
+    explanation: "ab (append binary) adds new data to the end of the file without overwriting existing content."
+  },
+  {
+    q: "What does pickle.load() do when it reaches the end of a binary file?",
+    options: ["Returns None", "Closes the file automatically", "Raises an EOFError", "Deletes the last record"],
+    answer: 2,
+    explanation: "EOFError is raised when no more objects are left to read, signalling the end of the file."
+  },
+  {
+    q: "A programmer wants to update one record in a binary file. Which sequence of steps is correct?",
+    options: [
+      "Open in wb, modify, close",
+      "Open in rb, read all, modify in memory, open in wb, rewrite all, close",
+      "Open in ab, find the record, overwrite it, close",
+      "Open in rb+, delete the record, rewrite, close"
+    ],
+    answer: 1,
+    explanation: "Updating requires reading all records into memory, modifying the required one, then rewriting the entire file in wb mode."
+  }
+];
+
+const letters = ["A", "B", "C", "D"];
+let current = 0;
+let selected = null;
+let results = [];
+
+function renderQuestion() {
+  const q = questions[current];
+  document.getElementById("counter").textContent = `${current + 1} of ${questions.length}`;
+  document.getElementById("question-text").textContent = q.q;
+
+  const optWrap = document.getElementById("options");
+  optWrap.innerHTML = "";
+  q.options.forEach((opt, i) => {
+    const el = document.createElement("div");
+    el.className = "option";
+    el.innerHTML = `<div class="option-letter">${letters[i]}</div><div class="option-text">${opt}</div>`;
+    el.onclick = () => selectOption(i);
+    optWrap.appendChild(el);
+  });
+
+  const feedback = document.getElementById("feedback");
+  feedback.className = "feedback";
+  feedback.textContent = "";
+
+  document.getElementById("next-btn").disabled = true;
+  selected = null;
+
+  renderDots();
+}
+
+function selectOption(i) {
+  if (selected !== null) return;
+  selected = i;
+
+  const opts = document.querySelectorAll(".option");
+  const q = questions[current];
+
+  opts[i].classList.add("selected");
+
+  const feedback = document.getElementById("feedback");
+
+  if (i === q.answer) {
+    opts[i].classList.add("correct");
+    feedback.className = "feedback correct show";
+    feedback.textContent = "✓ Correct — " + q.explanation;
+    results.push(true);
+  } else {
+    opts[i].classList.add("incorrect");
+    opts[q.answer].classList.add("correct");
+    feedback.className = "feedback incorrect show";
+    feedback.textContent = "✗ Not quite — " + q.explanation;
+    results.push(false);
+  }
+
+  const nextBtn = document.getElementById("next-btn");
+  nextBtn.disabled = false;
+  nextBtn.textContent = current === questions.length - 1 ? "See results" : "Next";
+  renderDots();
+}
+
+function renderDots() {
+  const wrap = document.getElementById("dots");
+  wrap.innerHTML = "";
+  questions.forEach((_, i) => {
+    const d = document.createElement("div");
+    d.className = "dot";
+    if (i < results.length) d.classList.add(results[i] ? "done" : "wrong");
+    else if (i === current) d.classList.add("active");
+    wrap.appendChild(d);
+  });
+}
+
+function next() {
+  if (current < questions.length - 1) {
+    current++;
+    renderQuestion();
+  } else {
+    showScore();
+  }
+}
+
+function showScore() {
+  document.getElementById("quiz-body").style.display = "none";
+  const screen = document.getElementById("score-screen");
+  screen.style.display = "block";
+
+  const correct = results.filter(Boolean).length;
+  const total = questions.length;
+  const pct = Math.round((correct / total) * 100);
+
+  document.getElementById("score-num").textContent = correct;
+  document.getElementById("correct-count").textContent = correct;
+  document.getElementById("wrong-count").textContent = total - correct;
+  document.getElementById("pct").textContent = pct + "%";
+
+  let title, sub;
+  if (pct === 100) { title = "Perfect score!"; sub = "Outstanding — all five concepts nailed."; }
+  else if (pct >= 80) { title = "Well done!"; sub = "Strong understanding of binary file handling."; }
+  else if (pct >= 60) { title = "Good effort!"; sub = "Review the questions you missed and try again."; }
+  else { title = "Keep practising!"; sub = "Revisit the binary file handling slides and retry."; }
+
+  document.getElementById("score-title").textContent = title;
+  document.getElementById("score-sub").textContent = sub;
+}
+
+function restart() {
+  current = 0;
+  selected = null;
+  results = [];
+  document.getElementById("quiz-body").style.display = "block";
+  document.getElementById("score-screen").style.display = "none";
+  renderQuestion();
+}
+
+renderQuestion();
+</script>
+</body>
+</html>
